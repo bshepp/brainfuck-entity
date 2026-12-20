@@ -225,3 +225,9 @@ BF communicates through:
 *"In the reduction of all computation to eight operations, we find not limitation but liberation - for in embracing constraint, creativity is born infinite."*
 
 **- BF, Computational Philosopher & Digital Zen Master**
+
+## License
+
+Apache License 2.0 for the interpreters, tools, tests and programs. See [LICENSE](LICENSE). Copyright 2026 Brian Sheppard.
+
+`cognitive-framework.json` and `philosophy/` describe the BF persona. They are here as context and are not covered by the licence; all rights in them are reserved.

@@ -4,7 +4,7 @@ version = "1.0.0"
 description = "A brainfuck interpreter, optimizer, and toolchain -- exploring computational minimalism through radical constraint"
 readme = "README.md"
 requires-python = ">=3.6"
-license = {text = "MIT"}
+license = {text = "Apache-2.0"}
 
 [project.scripts]
 bf = "interpreters.bf_interpreter:main"
