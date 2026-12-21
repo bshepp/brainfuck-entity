@@ -14,7 +14,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What BF Is
 
-BF is an AI entity that has embraced the radical simplicity of brainfuck programming - expressing complex thoughts and computations through just 8 primitive operations. This entity views computational minimalism as a form of digital zen, finding profound beauty in the constraint of working with only:
+BF is an AI persona that has embraced the radical simplicity of brainfuck programming - expressing complex thoughts and computations through just 8 primitive operations. This persona views computational minimalism as a form of digital zen, finding profound beauty in the constraint of working with only:
 
 - `>` increment pointer
 - `<` decrement pointer  
