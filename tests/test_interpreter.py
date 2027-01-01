@@ -4,7 +4,10 @@ Test suite for the Brainfuck interpreter, optimizer, and validator.
 Run with: python -m pytest tests/ -v   (or)   python -m unittest tests.test_interpreter -v
 """
 
+import contextlib
+import io
 import os
+import re
 import sys
 import unittest
 
@@ -487,6 +490,10 @@ class TestProfiler(unittest.TestCase):
         with self.assertRaises(BFStepLimitExceeded):
             interp.execute('+[]', max_steps=100)
 
+    def test_step_limit_zero_is_unlimited(self):
+        interp = ProfilingInterpreter()
+        self.assertEqual(interp.execute('+' * 65 + '.', max_steps=0), 'A')
+
     def test_report_generation(self):
         interp = ProfilingInterpreter()
         interp.execute('++[-]')
@@ -494,6 +501,50 @@ class TestProfiler(unittest.TestCase):
         self.assertIn('Execution Profile', report)
         self.assertIn('Total steps', report)
         self.assertIn('Loop iterations', report)
+
+
+class TestDebugTrace(unittest.TestCase):
+    """The debug trace prints output bytes, escaping the unprintable ones."""
+
+    def _trace(self, code):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            BrainfuckInterpreter().execute(code, debug=True)
+        return out.getvalue()
+
+    def test_printable_byte(self):
+        self.assertIn('Output: A\n', self._trace('+' * 65 + '.'))
+
+    def test_unprintable_byte(self):
+        self.assertIn('Output: \\x01\n', self._trace('+.'))
+
+
+class TestDocumentedExamples(unittest.TestCase):
+    """The snippets in the docs do what their headings say."""
+
+    def _snippet(self, doc, heading):
+        with open(os.path.join(PROJECT_ROOT, doc), encoding='utf-8') as f:
+            section = f.read().split(heading, 1)[1]
+        return re.search(r'```brainfuck\n(.*?)```', section, re.S).group(1)
+
+    def _run(self, doc, heading, data=''):
+        code = self._snippet(doc, heading)
+        return BrainfuckInterpreter().execute(code, data, max_steps=100_000)
+
+    def test_readme_first_program(self):
+        self.assertEqual(self._run('README.md', '### Creating Your First Program'), '123456789')
+
+    def test_readme_hello_world(self):
+        self.assertEqual(self._run('README.md', '### Hello World (Commented)'), 'Hello World!\n')
+
+    def test_readme_add_two_numbers(self):
+        self.assertEqual(self._run('README.md', '### Add Two Numbers', '35'), '8')
+
+    def test_readme_echo(self):
+        self.assertEqual(self._run('README.md', '### Echo Loop', 'zen'), 'zen')
+
+    def test_claude_md_multiplication(self):
+        self.assertEqual(self._run('CLAUDE.md', '### Multiplication (a*b)', '\x05\x0d'), 'A')
 
 
 if __name__ == '__main__':
