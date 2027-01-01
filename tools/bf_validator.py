@@ -97,23 +97,6 @@ def validate(code: str, filename: str = "<stdin>") -> list:
                        f"-- consider using a multiplication loop",
         })
 
-    # Detect BF characters in comment text (common source of bugs)
-    for line_no, line in enumerate(lines, 1):
-        bf_in_line = [ch for ch in line if ch in BF_CHARS]
-        non_bf_in_line = [ch for ch in line if ch not in BF_CHARS and not ch.isspace()]
-        if non_bf_in_line and bf_in_line:
-            # Line has both BF and non-BF characters (likely a comment with BF chars)
-            text_portion = ''.join(ch for ch in line if ch not in BF_CHARS).strip()
-            bf_in_text = [ch for ch in text_portion if ch in BF_CHARS]
-            # Check if there are letter/digit characters mixed with BF chars
-            has_alpha = any(c.isalpha() or c.isdigit() for c in line)
-            if has_alpha and len(bf_in_line) < len(line.strip()) * 0.5:
-                # Mostly text with some BF chars embedded -- likely intentional comment
-                # Only warn if the BF chars in the text portion could cause issues
-                stray = [ch for ch in line if ch in '+-' and line.index(ch) > 0]
-                # This heuristic is imperfect; skip for now to avoid false positives
-                pass
-
     return diagnostics
 
 
