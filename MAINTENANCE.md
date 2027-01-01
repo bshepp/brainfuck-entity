@@ -2,6 +2,17 @@
 
 Periodic project checkups: state of the tree, tests, docs, and repo metadata.
 
+## 2026-12-31
+
+- Audit pass on branch `audit/2026-12-31`. Tests: 84 / 84 passing (76 prior + 8
+  new), run on Python 3.8 to 3.14.
+- Fixes: the interpreter could not be imported on Python 3.11 or older (an
+  f-string that only parses on 3.12+); `pip install .` failed; the profiler
+  treated `max_steps=0` as a limit of zero; two documented example programs did
+  not work and are now tested straight from the Markdown.
+- Known limit: program output is printed when the program ends, so the games
+  show nothing while they wait for input.
+
 ## 2026-06-23
 
 - Library sub-project (2 of 3): added 10 new BF programs, ~2 per category, each
