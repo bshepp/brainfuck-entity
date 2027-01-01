@@ -146,7 +146,8 @@ class BrainfuckInterpreter:
                 byte_value = self.memory[self.pointer]
                 self.output.append(byte_value)
                 if debug:
-                    print(f"Output: {chr(byte_value) if 32 <= byte_value <= 126 else f'\\x{byte_value:02x}'}")
+                    shown = chr(byte_value) if 32 <= byte_value <= 126 else f'\\x{byte_value:02x}'
+                    print(f"Output: {shown}")
                     
             elif command == ',':
                 if self.input_buffer:
