@@ -1,9 +1,13 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "brainfuck-entity"
 version = "1.0.0"
 description = "A brainfuck interpreter, optimizer, and toolchain -- exploring computational minimalism through radical constraint"
 readme = "README.md"
-requires-python = ">=3.6"
+requires-python = ">=3.8"
 license = {text = "Apache-2.0"}
 
 [project.scripts]
@@ -11,3 +15,6 @@ bf = "interpreters.bf_interpreter:main"
 bf-validate = "tools.bf_validator:main"
 bf-profile = "tools.bf_profiler:main"
 bf-optimize = "interpreters.bf_optimizer:main"
+
+[tool.setuptools]
+packages = ["interpreters", "tools"]
