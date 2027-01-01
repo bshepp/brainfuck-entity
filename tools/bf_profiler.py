@@ -34,7 +34,7 @@ class ProfilingInterpreter(BrainfuckInterpreter):
             self.instruction_count += 1
             self.op_counts[command] += 1
 
-            if self.instruction_count > max_steps:
+            if max_steps and self.instruction_count > max_steps:
                 self.elapsed = time.perf_counter() - start_time
                 raise BFStepLimitExceeded(
                     f"Exceeded {max_steps:,} steps -- possible infinite loop"
