@@ -55,15 +55,12 @@ python interpreters/bf_interpreter.py programs/hello-world/hello.bf --max-steps 
 ### Creating Your First Program
 
 ```brainfuck
-# Count from 1 to 10
-++++++++++[>++++++++++<-]>    Setup: cell 0 = 0, cell 1 = 100
-[                              While cell 1 is not zero:
-    >-<                        Decrement cell 1
-    >++++++++++                Add 10 to cell 2 (for digit)
-    >++++++++++++++++++++++++++++++++++++++++++++++++  Add 48 for ASCII
-    .                          Print the digit
-    <-----------               Subtract 10 from cell 2
-    <                          Back to cell 1
+Count from 1 to 9
+++++++++[>++++++<-]   Cell 1 = 48 (ASCII zero)
+>>+++++++++           Cell 2 = 9 (digits left to print)
+[                     While cell 2 is not zero:
+    <+.               Move to the next digit and print it
+    >-                One fewer digit to go
 ]
 ```
 

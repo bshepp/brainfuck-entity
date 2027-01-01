@@ -125,7 +125,7 @@ python -m pytest tests/ -v
 
 ### Multiplication (a*b)
 ```brainfuck
-,>,,<[>[->+>+<<]>>[-<<+>>]<<<-]>>.
+,>,<[>[->+>+<<]>>[-<<+>>]<<<-]>>.
 ```
 
 ## Entity Personality
