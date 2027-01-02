@@ -5,6 +5,7 @@ A minimalist interpreter for the ultimate minimalist language
 """
 
 import argparse
+import codecs
 import sys
 from typing import List, Optional
 
@@ -27,16 +28,20 @@ class BrainfuckInterpreter:
     - 8 simple commands that manipulate the array and pointer
     """
     
-    def __init__(self, memory_size: int = 30000, interactive: bool = False):
+    def __init__(self, memory_size: int = 30000, interactive: bool = False,
+                 output_stream=None):
         """
         Initialize the brainfuck machine.
         
         Args:
             memory_size: Size of memory tape (default 30,000 cells)
             interactive: Read from stdin when input buffer is exhausted
+            output_stream: Text stream that is sent each character as soon as the
+                program outputs it (default: output is only collected and returned)
         """
         self.memory_size = memory_size
         self.interactive = interactive
+        self.output_stream = output_stream
         self.reset()
     
     def reset(self):
@@ -48,6 +53,8 @@ class BrainfuckInterpreter:
         self.output = []
         self.input_buffer = []
         self.instruction_count = 0
+        # Turns output bytes into text for output_stream, one whole character at a time.
+        self._stream_decoder = codecs.getincrementaldecoder('utf-8')('backslashreplace')
     
     def load_program(self, code: str) -> str:
         """
@@ -111,6 +118,7 @@ class BrainfuckInterpreter:
             self.instruction_count += 1
 
             if max_steps and self.instruction_count > max_steps:
+                self._stream(b'', final=True)
                 raise BFStepLimitExceeded(
                     f"exceeded {max_steps:,} steps -- possible infinite loop"
                 )
@@ -145,6 +153,7 @@ class BrainfuckInterpreter:
                 # Output byte at pointer
                 byte_value = self.memory[self.pointer]
                 self.output.append(byte_value)
+                self._stream(bytes([byte_value]))
                 if debug:
                     shown = chr(byte_value) if 32 <= byte_value <= 126 else f'\\x{byte_value:02x}'
                     print(f"Output: {shown}")
@@ -168,6 +177,8 @@ class BrainfuckInterpreter:
             
             self.instruction_pointer += 1
         
+        self._stream(b'', final=True)
+
         # Convert output to string
         result = self._decode_output()
 
@@ -195,6 +206,7 @@ class BrainfuckInterpreter:
             self.instruction_count += 1
 
             if max_steps and self.instruction_count - start_count > max_steps:
+                self._stream(b'', final=True)
                 raise BFStepLimitExceeded(
                     f"exceeded {max_steps:,} steps -- possible infinite loop"
                 )
@@ -209,6 +221,7 @@ class BrainfuckInterpreter:
                 self.memory[self.pointer] = (self.memory[self.pointer] - 1) % 256
             elif command == '.':
                 self.output.append(self.memory[self.pointer])
+                self._stream(bytes([self.memory[self.pointer]]))
             elif command == ',':
                 if self.input_buffer:
                     self.memory[self.pointer] = self.input_buffer.pop(0)
@@ -226,7 +239,23 @@ class BrainfuckInterpreter:
             
             self.instruction_pointer += 1
         
+        self._stream(b'', final=True)
         return self._decode_output()
+
+    def _stream(self, data: bytes, final: bool = False):
+        """Send output to output_stream, if there is one, as soon as it is whole characters.
+
+        A character can be several bytes, so bytes are held until they complete one.
+        `final` lets go of whatever is still held. Bytes that are not text are
+        written as \\xNN. The stream is flushed each time, so that a program
+        waiting for input has already shown what it printed.
+        """
+        if self.output_stream is None:
+            return
+        text = self._stream_decoder.decode(data, final)
+        if text:
+            self.output_stream.write(text)
+            self.output_stream.flush()
 
     def _decode_output(self) -> str:
         """Decode collected output bytes to a string, with a printable-hex fallback."""
@@ -356,7 +385,11 @@ def main():
 
         # Auto-interactive when no input string is supplied (preserves prior behavior).
         interactive = opts.interactive or not opts.input
-        interpreter = BrainfuckInterpreter(interactive=interactive)
+        # Print output as the program produces it, so that a program waiting for
+        # input has already shown its side of the conversation. The debug trace
+        # shows each byte itself, so there the output is printed once at the end.
+        live = None if opts.debug else sys.stdout
+        interpreter = BrainfuckInterpreter(interactive=interactive, output_stream=live)
 
         try:
             with open(opts.filename, 'r') as f:
@@ -365,7 +398,7 @@ def main():
             result = interpreter.execute(code, opts.input, debug=opts.debug,
                                          max_steps=opts.max_steps)
 
-            if result:
+            if result and live is None:
                 print(result, end='')
 
             if opts.debug:
@@ -378,9 +411,9 @@ def main():
         except BFStepLimitExceeded as e:
             # Emit whatever the program produced before the abort, then report.
             partial = interpreter._decode_output()
-            if partial:
+            if partial and live is None:
                 print(partial, end='')
-                sys.stdout.flush()  # keep partial output ahead of the stderr error on a merged stream
+            sys.stdout.flush()  # keep partial output ahead of the stderr error on a merged stream
             prefix = "\n" if partial else ""
             print(f"{prefix}Error: {e} (use --max-steps 0 for unlimited)", file=sys.stderr)
             sys.exit(1)

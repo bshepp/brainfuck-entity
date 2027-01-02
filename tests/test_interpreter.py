@@ -8,8 +8,10 @@ import contextlib
 import io
 import os
 import re
+import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
@@ -561,6 +563,147 @@ class TestDebugTrace(unittest.TestCase):
 
     def test_unprintable_byte(self):
         self.assertIn('Output: \\x01\n', self._trace('+.'))
+
+
+class TestLiveOutput(unittest.TestCase):
+    """Output reaches the screen while the program runs, not when it ends."""
+
+    GAME = os.path.join(PROJECT_ROOT, 'programs', 'games', 'guess_the_number.bf')
+
+    def _live(self, code, **options):
+        """Run `code` with a live stream; return (returned text, streamed text)."""
+        screen = io.StringIO()
+        interp = BrainfuckInterpreter(output_stream=screen, **options)
+        return interp.execute(code), screen.getvalue()
+
+    def test_stream_gets_the_output(self):
+        self.assertEqual(self._live('+' * 65 + '.+.'), ('AB', 'AB'))
+
+    def test_no_stream_by_default(self):
+        self.assertIsNone(BrainfuckInterpreter().output_stream)
+
+    def test_output_is_shown_before_the_next_read(self):
+        # Two guesses at the game. By the time it asks for the second one,
+        # the answer to the first must already be on the screen.
+        with open(self.GAME) as f:
+            code = f.read()
+        screen = io.StringIO()
+        on_screen_at_each_read = []
+        guesses = iter([b'3', b'5'])
+
+        def read(_count):
+            on_screen_at_each_read.append(screen.getvalue())
+            return next(guesses, b'')
+
+        keyboard = mock.Mock()
+        keyboard.buffer.read.side_effect = read
+        interp = BrainfuckInterpreter(interactive=True, output_stream=screen)
+        with mock.patch.object(sys, 'stdin', keyboard):
+            result = interp.execute(code)
+        self.assertEqual(on_screen_at_each_read, ['', 'N\n'])
+        self.assertEqual(result, 'N\nY\n')
+        self.assertEqual(screen.getvalue(), 'N\nY\n')
+
+    def test_stream_is_flushed_after_each_write(self):
+        screen = mock.Mock()
+        BrainfuckInterpreter(output_stream=screen).execute('+' * 65 + '.')
+        self.assertEqual(screen.mock_calls, [mock.call.write('A'), mock.call.flush()])
+
+    def test_multibyte_character_arrives_whole(self):
+        # U+00E9 is the two bytes C3 A9 in UTF-8; the stream must get one character.
+        code = '+' * 0xC3 + '.' + '>' + '+' * 0xA9 + '.'
+        screen = mock.Mock()
+        BrainfuckInterpreter(output_stream=screen).execute(code)
+        self.assertEqual(screen.write.call_args_list, [mock.call('\u00e9')])
+
+    def test_byte_that_is_not_text_is_escaped(self):
+        returned, streamed = self._live('-.')  # byte 255 is never valid UTF-8
+        self.assertEqual(streamed, '\\xff')
+        self.assertEqual(returned, '\\xff')
+
+    def test_unfinished_character_is_shown_at_the_end(self):
+        returned, streamed = self._live('+' * 0xC3 + '.')  # first half of a character
+        self.assertEqual(streamed, '\\xc3')
+
+    def test_output_before_a_step_limit_is_shown(self):
+        screen = io.StringIO()
+        interp = BrainfuckInterpreter(output_stream=screen)
+        with self.assertRaises(BFStepLimitExceeded):
+            interp.execute('+' * 65 + '[.]', max_steps=100)
+        self.assertEqual(screen.getvalue(), 'A' * len(interp.output))
+        self.assertGreater(len(interp.output), 0)
+
+    def test_repl_streams_too(self):
+        screen = io.StringIO()
+        interp = BrainfuckInterpreter(output_stream=screen)
+        interp.execute_repl('+' * 65 + '.')
+        interp.execute_repl('+.')
+        self.assertEqual(screen.getvalue(), 'AB')
+
+
+class TestInterpreterCommandLine(unittest.TestCase):
+    """The interpreter command, run as a real process."""
+
+    SCRIPT = os.path.join(PROJECT_ROOT, 'interpreters', 'bf_interpreter.py')
+    GAME = os.path.join(PROJECT_ROOT, 'programs', 'games', 'guess_the_number.bf')
+
+    def _command(self, code, *args):
+        """Run the command on `code` with no keyboard; return the finished process."""
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, 'program.bf')
+            with open(path, 'w') as f:
+                f.write(code)
+            return subprocess.run([sys.executable, self.SCRIPT, path, *args],
+                                  stdin=subprocess.DEVNULL, capture_output=True,
+                                  text=True, timeout=60)
+
+    @staticmethod
+    def _read(pipe, count, timeout=20):
+        """Read from a pipe, but give up instead of hanging if nothing arrives."""
+        got = []
+        reader = threading.Thread(target=lambda: got.append(pipe.read(count)), daemon=True)
+        reader.start()
+        reader.join(timeout)
+        return got[0] if got else None
+
+    def test_answer_appears_while_the_game_is_still_waiting(self):
+        game = subprocess.Popen([sys.executable, self.SCRIPT, self.GAME],
+                                stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE)
+        try:
+            game.stdin.write(b'3')  # a wrong guess
+            game.stdin.flush()
+            answer = self._read(game.stdout, 1)
+            self.assertEqual(answer, b'N', 'no answer arrived while the game was running')
+            self.assertIsNone(game.poll(), 'the game should still be waiting for a guess')
+            game.stdin.write(b'5')  # the right one
+            game.stdin.flush()
+            rest, errors = game.communicate(timeout=20)
+        finally:
+            if game.poll() is None:
+                game.kill()
+                game.communicate()
+        self.assertEqual((answer + rest).replace(b'\r\n', b'\n'), b'N\nY\n')
+        self.assertEqual(errors, b'')
+        self.assertEqual(game.returncode, 0)
+
+    def test_output_is_printed_once(self):
+        done = self._command('+' * 65 + '.+.')
+        self.assertEqual((done.stdout, done.stderr, done.returncode), ('AB', '', 0))
+
+    def test_step_limit_prints_what_came_before_it_once(self):
+        code = '+' * 65 + '[.]'
+        interp = BrainfuckInterpreter()
+        with self.assertRaises(BFStepLimitExceeded):
+            interp.execute(code, max_steps=200)
+        done = self._command(code, '--max-steps', '200')
+        self.assertEqual(done.stdout, 'A' * len(interp.output))
+        self.assertIn('exceeded 200 steps', done.stderr)
+        self.assertEqual(done.returncode, 1)
+
+    def test_debug_still_prints_the_output_once(self):
+        done = self._command('+' * 65 + '.', '--debug')
+        self.assertIn("Final output: 'A'\nA\nFinal memory state:", done.stdout)
 
 
 class TestDocumentedExamples(unittest.TestCase):
