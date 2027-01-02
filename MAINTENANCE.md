@@ -5,7 +5,7 @@ Periodic project checkups: state of the tree, tests, docs, and repo metadata.
 ## 2027-01-02
 
 - Review of the `audit/2026-12-31` branch, then follow-up work on the same
-  branch. Tests: 103 / 103 passing (84 prior + 19 new).
+  branch. Tests: 105 / 105 passing (84 prior + 21 new).
 - Review: every claim in the 2026-12-31 entry was checked and holds. Its new
   tests fail against the unfixed code, as they should.
 - Python 3.8 is no longer supported; the floor is 3.9. `pyproject.toml` now
@@ -28,16 +28,22 @@ Periodic project checkups: state of the tree, tests, docs, and repo metadata.
   install and a run of the four installed commands. Linux with each Python from
   3.9 to 3.15, Windows with 3.9 and 3.15, macOS with 3.15.
 - Dependabot: `.github/dependabot.yml` asks for weekly update pull requests for
-  the workflow's actions and for Python packages; it starts once the file is on
-  `master`. Security updates turned on in the repository settings (alerts were
-  already on).
+  the workflow's actions and for Python packages. Its first two checks ran when
+  the file reached `master` and found nothing to update. Security updates
+  turned on in the repository settings (alerts were already on).
 - Docs: `README.md` and `CLAUDE.md` describe the optional install, the profiler
   option, live output, and CI; the `CLAUDE.md` multiplication example says what
   input it takes. `philosophy/computational-minimalism.md` showed `[>>+<<-]` as
   the copy pattern, which moves a value; it now shows `[>+>+<<-]`. Two more
   documented examples are tested from the Markdown.
-- Still open: the games read every byte, so the Enter key after a guess is
-  read as another, wrong, guess.
+- Games: `guess_the_number.bf` and `secret_knock.bf` counted the Enter key as
+  a wrong answer, because they read every byte. In a Windows console one wrong
+  guess printed `N` three times: once for the guess and once for each of the
+  two bytes Enter sends there. Both games now skip line feed (10) and carriage
+  return (13). Checked against a model on 3,127 inputs each, and played in a
+  real Windows console.
+- Branches: `audit/2026-12-31` merged into `master` and deleted. `tutorials`
+  (sub-project 3, for review) is still unmerged.
 
 ## 2026-12-31
 

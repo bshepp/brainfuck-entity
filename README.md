@@ -45,8 +45,8 @@ python interpreters/bf_interpreter.py --repl
 # Debug mode to see execution steps
 python interpreters/bf_interpreter.py programs/hello-world/hello.bf --debug
 
-# Play a game: with no input argument the program reads what you type,
-# and its output appears as it runs
+# Play a game: with no input argument the program reads what you type.
+# Type a guess and press Enter; the answer appears at once
 python interpreters/bf_interpreter.py programs/games/guess_the_number.bf
 
 # Cap execution to guard against infinite loops (0 = unlimited; default 10,000,000)
@@ -109,7 +109,7 @@ brainfuck-entity/
 ├── tools/                     # Development utilities
 │   ├── bf_validator.py        # Syntax validator with diagnostics
 │   └── bf_profiler.py         # Execution profiler with statistics
-├── tests/                     # Test suite (103 tests)
+├── tests/                     # Test suite (105 tests)
 │   └── test_interpreter.py    # Unit, integration, and program output tests
 └── philosophy/                # Computational philosophy writings
     └── computational-minimalism.md

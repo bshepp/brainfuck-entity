@@ -66,7 +66,7 @@ brainfuck-entity/
 ├── tools/                     # Development utilities
 │   ├── bf_validator.py        # Syntax validation and diagnostics
 │   └── bf_profiler.py         # Execution profiling with statistics
-├── tests/                     # Test suite (103 tests)
+├── tests/                     # Test suite (105 tests)
 │   └── test_interpreter.py    # Unit, integration, and program tests
 ├── philosophy/                # Computational philosophy writings
 ├── .github/                   # CI workflow and Dependabot settings
@@ -86,8 +86,8 @@ python interpreters/bf_interpreter.py programs/hello-world/hello.bf --debug
 # Run with pre-set input
 python interpreters/bf_interpreter.py programs/mathematical/add_two_numbers.bf "35"
 
-# Play a game: with no input argument the program reads what you type,
-# and its output appears as it runs
+# Play a game: with no input argument the program reads what you type.
+# Type a guess and press Enter; the answer appears at once
 python interpreters/bf_interpreter.py programs/games/guess_the_number.bf
 
 # Interactive REPL (state persists between commands)
