@@ -2,6 +2,43 @@
 
 Periodic project checkups: state of the tree, tests, docs, and repo metadata.
 
+## 2027-01-02
+
+- Review of the `audit/2026-12-31` branch, then follow-up work on the same
+  branch. Tests: 103 / 103 passing (84 prior + 19 new).
+- Review: every claim in the 2026-12-31 entry was checked and holds. Its new
+  tests fail against the unfixed code, as they should.
+- Python 3.8 is no longer supported; the floor is 3.9. `pyproject.toml` now
+  gives the licence as an SPDX string, because setuptools stops accepting the
+  older table form on 2027-02-18. The string needs setuptools 77, and that
+  needs Python 3.9.
+- Installed package renamed. `pip install .` used to add two packages named
+  `interpreters` and `tools`, names another project could also use. Both now
+  install under `brainfuck_entity`. The folders in the repository did not move,
+  so `python interpreters/bf_interpreter.py` and the rest work as before.
+- The known limit from 2026-12-31 is fixed. The interpreter command prints
+  output as the program produces it, so a game answers each guess at once.
+  `BrainfuckInterpreter` takes an optional `output_stream` for this, and
+  `execute()` still returns the whole output. One visible change: when output
+  is not valid UTF-8, only the bad bytes are shown as `\xNN`; before, every
+  unprintable byte in that output was.
+- The profiler command gained `--max-steps N`. Before, the option was ignored
+  and its value was passed to the program as input.
+- CI added (`.github/workflows/ci.yml`): on every push, the tests, then an
+  install and a run of the four installed commands. Linux with each Python from
+  3.9 to 3.15, Windows with 3.9 and 3.15, macOS with 3.15.
+- Dependabot: `.github/dependabot.yml` asks for weekly update pull requests for
+  the workflow's actions and for Python packages; it starts once the file is on
+  `master`. Security updates turned on in the repository settings (alerts were
+  already on).
+- Docs: `README.md` and `CLAUDE.md` describe the optional install, the profiler
+  option, live output, and CI; the `CLAUDE.md` multiplication example says what
+  input it takes. `philosophy/computational-minimalism.md` showed `[>>+<<-]` as
+  the copy pattern, which moves a value; it now shows `[>+>+<<-]`. Two more
+  documented examples are tested from the Markdown.
+- Still open: the games read every byte, so the Enter key after a guess is
+  read as another, wrong, guess.
+
 ## 2026-12-31
 
 - Audit pass on branch `audit/2026-12-31`. Tests: 84 / 84 passing (76 prior + 8

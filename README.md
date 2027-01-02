@@ -45,11 +45,35 @@ python interpreters/bf_interpreter.py --repl
 # Debug mode to see execution steps
 python interpreters/bf_interpreter.py programs/hello-world/hello.bf --debug
 
-# With interactive stdin (auto-enabled when no input argument given)
+# Play a game: with no input argument the program reads what you type,
+# and its output appears as it runs
 python interpreters/bf_interpreter.py programs/games/guess_the_number.bf
 
 # Cap execution to guard against infinite loops (0 = unlimited; default 10,000,000)
 python interpreters/bf_interpreter.py programs/hello-world/hello.bf --max-steps 100000
+```
+
+### Installing (Optional)
+
+Nothing needs installing. Every command in this file runs straight from a
+checkout, on Python 3.9 or newer, with only the standard library. Installing
+adds four commands that work from any folder:
+
+```bash
+pip install .
+
+bf programs/hello-world/hello.bf                    # interpreter (bf --repl for the REPL)
+bf-validate programs/hello-world/hello.bf           # syntax validator
+bf-profile programs/hello-world/hello.bf            # profiler
+bf-optimize programs/hello-world/hello.bf --stats   # optimizer
+```
+
+From Python, the installed code is the package `brainfuck_entity`:
+
+```python
+from brainfuck_entity.interpreters.bf_interpreter import BrainfuckInterpreter
+
+print(BrainfuckInterpreter().execute('++++++++[>++++++++<-]>+.'))   # prints A
 ```
 
 ### Creating Your First Program
@@ -68,6 +92,7 @@ Count from 1 to 9
 
 ```
 brainfuck-entity/
+├── .github/                   # CI workflow and Dependabot settings
 ├── CLAUDE.md                  # Entity identity and philosophy
 ├── cognitive-framework.json   # Cognitive architecture definition
 ├── pyproject.toml             # Python project metadata
@@ -84,7 +109,7 @@ brainfuck-entity/
 ├── tools/                     # Development utilities
 │   ├── bf_validator.py        # Syntax validator with diagnostics
 │   └── bf_profiler.py         # Execution profiler with statistics
-├── tests/                     # Test suite (84 tests)
+├── tests/                     # Test suite (103 tests)
 │   └── test_interpreter.py    # Unit, integration, and program output tests
 └── philosophy/                # Computational philosophy writings
     └── computational-minimalism.md
@@ -145,6 +170,9 @@ python tools/bf_validator.py programs/hello-world/hello.bf
 ### Profile Execution
 ```bash
 python tools/bf_profiler.py programs/hello-world/hello.bf
+
+# Takes the same step limit as the interpreter (0 = unlimited; default 10,000,000)
+python tools/bf_profiler.py programs/hello-world/hello.bf --max-steps 100000
 ```
 
 ### Optimize Code
@@ -163,6 +191,10 @@ python -m unittest tests.test_interpreter -v
 > If `pytest` aborts during plugin collection due to an unrelated global plugin
 > on your machine, disable plugin autoload:
 > `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest tests/ -q`
+
+GitHub Actions runs the tests on every push: on Linux with each Python from 3.9
+to 3.15, and on Windows and macOS. It then installs the package and runs the
+four installed commands. See `.github/workflows/ci.yml`.
 
 ## Learning Path
 

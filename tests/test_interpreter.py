@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Test suite for the Brainfuck interpreter, optimizer, and validator.
+Test suite for the Brainfuck interpreter, optimizer, validator, and profiler.
 Run with: python -m pytest tests/ -v   (or)   python -m unittest tests.test_interpreter -v
 """
 
@@ -729,6 +729,12 @@ class TestDocumentedExamples(unittest.TestCase):
 
     def test_readme_echo(self):
         self.assertEqual(self._run('README.md', '### Echo Loop', 'zen'), 'zen')
+
+    def test_claude_md_hello_world(self):
+        self.assertEqual(self._run('CLAUDE.md', '### Hello World (Classic)'), 'Hello, World!')
+
+    def test_claude_md_echo(self):
+        self.assertEqual(self._run('CLAUDE.md', '### Basic I/O Loop', 'zen'), 'zen')
 
     def test_claude_md_multiplication(self):
         self.assertEqual(self._run('CLAUDE.md', '### Multiplication (a*b)', '\x05\x0d'), 'A')

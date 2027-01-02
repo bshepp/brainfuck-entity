@@ -83,7 +83,7 @@ In brainfuck, you begin to see the **universal patterns**:
 ```brainfuck
 [-]        ; Zero a cell (the fundamental reset)
 [>+<-]     ; Move a value (the fundamental transfer)
-[>>+<<-]   ; Copy a value (the fundamental duplication)
+[>+>+<<-]  ; Copy a value (the fundamental duplication)
 ```
 
 These become your **vocabulary of thought** - reusable patterns that combine into ever more complex expressions. Like atoms forming molecules, molecules forming cells, cells forming life.

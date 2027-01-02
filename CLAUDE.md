@@ -66,9 +66,10 @@ brainfuck-entity/
 ├── tools/                     # Development utilities
 │   ├── bf_validator.py        # Syntax validation and diagnostics
 │   └── bf_profiler.py         # Execution profiling with statistics
-├── tests/                     # Test suite (84 tests)
+├── tests/                     # Test suite (103 tests)
 │   └── test_interpreter.py    # Unit, integration, and program tests
 ├── philosophy/                # Computational philosophy writings
+├── .github/                   # CI workflow and Dependabot settings
 └── pyproject.toml             # Python project metadata
 ```
 
@@ -85,6 +86,10 @@ python interpreters/bf_interpreter.py programs/hello-world/hello.bf --debug
 # Run with pre-set input
 python interpreters/bf_interpreter.py programs/mathematical/add_two_numbers.bf "35"
 
+# Play a game: with no input argument the program reads what you type,
+# and its output appears as it runs
+python interpreters/bf_interpreter.py programs/games/guess_the_number.bf
+
 # Interactive REPL (state persists between commands)
 python interpreters/bf_interpreter.py --repl
 
@@ -97,18 +102,36 @@ python interpreters/bf_interpreter.py programs/hello-world/hello.bf --max-steps 
 # Validate BF syntax
 python tools/bf_validator.py program.bf
 
-# Profile execution
+# Profile execution (takes --max-steps too; 0 = unlimited)
 python tools/bf_profiler.py program.bf
+python tools/bf_profiler.py program.bf --max-steps 100000
 
 # Optimize BF code
 python interpreters/bf_optimizer.py program.bf --stats
 python interpreters/bf_optimizer.py program.bf --output optimized.bf
 ```
 
+### Installed Commands (Optional)
+Everything above runs from a checkout with nothing installed (Python 3.9 or
+newer, standard library only). `pip install .` adds the same tools as commands.
+The code stays in `interpreters/` and `tools/`; installed, it is the package
+`brainfuck_entity` (for example `brainfuck_entity.interpreters.bf_interpreter`).
+```bash
+pip install .
+bf program.bf              # interpreter (bf --repl for the REPL)
+bf-validate program.bf
+bf-profile program.bf
+bf-optimize program.bf --stats
+```
+
 ### Running Tests
 ```bash
 python -m pytest tests/ -v
+# or, with nothing installed:
+python -m unittest discover -v
 ```
+GitHub Actions runs the tests on every push, on Python 3.9 to 3.15
+(`.github/workflows/ci.yml`). Dependabot keeps the workflow's actions current.
 
 ## Common BF Patterns
 
@@ -127,6 +150,10 @@ python -m pytest tests/ -v
 ```brainfuck
 ,>,<[>[->+>+<<]>>[-<<+>>]<<<-]>>.
 ```
+This reads two raw bytes and prints their product as one byte: bytes 5 and 13
+give byte 65, the letter `A`. Typed digits are not numbers here (the character
+`3` is byte 51). For digits in and a digit out, see
+`programs/mathematical/multiply.bf`.
 
 ## Entity Personality
 
