@@ -9,13 +9,15 @@ import io
 import os
 import re
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from interpreters.bf_interpreter import BrainfuckInterpreter, BFStepLimitExceeded
 from interpreters.bf_optimizer import optimize, cancel_opposites, remove_clear_loops, remove_dead_code
 from tools.bf_validator import validate
-from tools.bf_profiler import ProfilingInterpreter
+from tools.bf_profiler import ProfilingInterpreter, main as profiler_main
 
 PROJECT_ROOT = os.path.join(os.path.dirname(__file__), '..')
 
@@ -501,6 +503,48 @@ class TestProfiler(unittest.TestCase):
         self.assertIn('Execution Profile', report)
         self.assertIn('Total steps', report)
         self.assertIn('Loop iterations', report)
+
+
+class TestProfilerCommandLine(unittest.TestCase):
+    """The profiler command accepts the same step limit as the interpreter."""
+
+    def _profile(self, code, *args):
+        """Run the profiler command on `code`; return (exit status, printed text)."""
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, 'program.bf')
+            with open(path, 'w') as f:
+                f.write(code)
+            printed = io.StringIO()
+            status = 0
+            with mock.patch.object(sys, 'argv', ['bf_profiler.py', path, *args]), \
+                    contextlib.redirect_stdout(printed):
+                try:
+                    profiler_main()
+                except SystemExit as stop:
+                    status = stop.code
+        return status, printed.getvalue()
+
+    def test_max_steps_stops_a_runaway_program(self):
+        status, printed = self._profile('+[]', '--max-steps', '100')
+        self.assertEqual(status, 1)
+        self.assertIn('Exceeded 100 steps', printed)
+        self.assertIn('--max-steps 0', printed)  # says how to lift the limit
+
+    def test_max_steps_zero_is_unlimited(self):
+        status, printed = self._profile('+' * 65 + '.', '--max-steps', '0')
+        self.assertEqual(status, 0)
+        self.assertTrue(printed.endswith('Program output:\nA\n'), printed)
+
+    def test_max_steps_value_is_not_fed_to_the_program(self):
+        # The program echoes one byte of input. None is given, so it echoes a zero
+        # byte, not the "5" that belongs to --max-steps.
+        status, printed = self._profile(',.', '--max-steps', '5')
+        self.assertEqual(status, 0)
+        self.assertTrue(printed.endswith('Program output:\n\x00\n'), repr(printed[-30:]))
+
+    def test_input_argument_still_reaches_the_program(self):
+        status, printed = self._profile(',.', 'Z', '--max-steps', '5')
+        self.assertTrue(printed.endswith('Program output:\nZ\n'), printed)
 
 
 class TestDebugTrace(unittest.TestCase):

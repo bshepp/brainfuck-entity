@@ -4,6 +4,7 @@ Brainfuck Execution Profiler
 Runs a BF program with full instrumentation and reports execution statistics.
 """
 
+import argparse
 import sys
 import os
 import time
@@ -137,28 +138,32 @@ class ProfilingInterpreter(BrainfuckInterpreter):
 
 def main():
     if len(sys.argv) < 2:
-        print("Usage: python bf_profiler.py <program.bf> [input]")
+        print("Usage: python bf_profiler.py <program.bf> [input] [--max-steps N]")
         sys.exit(1)
 
-    filename = sys.argv[1]
-    positional = [a for a in sys.argv[2:] if not a.startswith('--')]
-    input_data = positional[0] if positional else ""
+    parser = argparse.ArgumentParser(description='Profile a brainfuck program.')
+    parser.add_argument('filename', help='path to the .bf source file')
+    parser.add_argument('input', nargs='?', default='',
+                        help='optional input string for the program')
+    parser.add_argument('--max-steps', type=int, default=10_000_000, metavar='N',
+                        help='abort after N steps (0 = unlimited); default 10,000,000')
+    opts = parser.parse_args()
 
-    if not os.path.isfile(filename):
-        print(f"Error: '{filename}' not found")
+    if not os.path.isfile(opts.filename):
+        print(f"Error: '{opts.filename}' not found")
         sys.exit(1)
 
-    with open(filename, 'r') as f:
+    with open(opts.filename, 'r') as f:
         code = f.read()
 
     interp = ProfilingInterpreter()
     try:
-        result = interp.execute(code, input_data)
+        result = interp.execute(code, opts.input, max_steps=opts.max_steps)
         print(interp.report(code))
         if result:
             print(f"\nProgram output:\n{result}")
-    except RuntimeError as e:
-        print(f"ABORTED: {e}")
+    except BFStepLimitExceeded as e:
+        print(f"ABORTED: {e} (use --max-steps 0 for unlimited)")
         print(interp.report(code))
         sys.exit(1)
 
