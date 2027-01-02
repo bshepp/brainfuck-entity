@@ -265,6 +265,15 @@ class TestProgramOutputs(unittest.TestCase):
         result = self._run_file('programs/games/guess_the_number.bf', '35')
         self.assertEqual(result, 'N\nY\n')
 
+    def test_guess_the_number_enter_is_not_a_guess(self):
+        # Typed live, each guess is followed by Enter: a line feed, and on
+        # Windows a carriage return before it. Neither counts as a guess.
+        game = 'programs/games/guess_the_number.bf'
+        self.assertEqual(self._run_file(game, '3\n5\n'), 'N\nY\n')
+        self.assertEqual(self._run_file(game, '3\r\n5\r\n'), 'N\nY\n')
+        self.assertEqual(self._run_file(game, '\n\r\n5'), 'Y\n')
+        self.assertEqual(self._run_file(game, '3\n4\n\n6\n5\n'), 'N\nN\nN\nY\n')
+
     # --- Library expansion (2026-06-23) ---
 
     def test_digits(self):
@@ -294,6 +303,12 @@ class TestProgramOutputs(unittest.TestCase):
         self.assertEqual(self._run_file('programs/games/secret_knock.bf', '7'), '!')
         self.assertEqual(self._run_file('programs/games/secret_knock.bf', '147'), '..!')
         self.assertEqual(self._run_file('programs/games/secret_knock.bf', '27'), '.!')
+
+    def test_secret_knock_enter_is_not_a_knock(self):
+        game = 'programs/games/secret_knock.bf'
+        self.assertEqual(self._run_file(game, '1\n4\n7\n'), '..!')
+        self.assertEqual(self._run_file(game, '1\r\n7\r\n'), '.!')
+        self.assertEqual(self._run_file(game, '\n\r\n7'), '!')
 
     def test_triangle(self):
         result = self._run_file('programs/art/triangle.bf')
@@ -673,12 +688,12 @@ class TestInterpreterCommandLine(unittest.TestCase):
                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE, bufsize=0)
         try:
-            game.stdin.write(b'3')  # a wrong guess
+            game.stdin.write(b'3\n')  # a wrong guess, then Enter
             game.stdin.flush()
             answer = self._read(game.stdout, 1)
             self.assertEqual(answer, b'N', 'no answer arrived while the game was running')
             self.assertIsNone(game.poll(), 'the game should still be waiting for a guess')
-            game.stdin.write(b'5')  # the right one
+            game.stdin.write(b'5\n')  # the right one
             game.stdin.flush()
             rest, errors = game.communicate(timeout=20)
         finally:
