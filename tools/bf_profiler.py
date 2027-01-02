@@ -8,8 +8,13 @@ import sys
 import os
 import time
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
-from interpreters.bf_interpreter import BrainfuckInterpreter, BFStepLimitExceeded
+try:
+    # Installed: this module is brainfuck_entity.tools.bf_profiler.
+    from ..interpreters.bf_interpreter import BrainfuckInterpreter, BFStepLimitExceeded
+except ImportError:
+    # Run from a checkout, as a script or by the tests.
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+    from interpreters.bf_interpreter import BrainfuckInterpreter, BFStepLimitExceeded
 
 
 class ProfilingInterpreter(BrainfuckInterpreter):

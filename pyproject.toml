@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,14 +7,21 @@ name = "brainfuck-entity"
 version = "1.0.0"
 description = "A brainfuck interpreter, optimizer, and toolchain -- exploring computational minimalism through radical constraint"
 readme = "README.md"
-requires-python = ">=3.8"
-license = {text = "Apache-2.0"}
+requires-python = ">=3.9"
+license = "Apache-2.0"
 
 [project.scripts]
-bf = "interpreters.bf_interpreter:main"
-bf-validate = "tools.bf_validator:main"
-bf-profile = "tools.bf_profiler:main"
-bf-optimize = "interpreters.bf_optimizer:main"
+bf = "brainfuck_entity.interpreters.bf_interpreter:main"
+bf-validate = "brainfuck_entity.tools.bf_validator:main"
+bf-profile = "brainfuck_entity.tools.bf_profiler:main"
+bf-optimize = "brainfuck_entity.interpreters.bf_optimizer:main"
 
+# The code stays in interpreters/ and tools/ so it runs straight from a checkout.
+# Installed, both live under one package, brainfuck_entity, so that they cannot
+# clash with another project's "interpreters" or "tools".
 [tool.setuptools]
-packages = ["interpreters", "tools"]
+packages = ["brainfuck_entity.interpreters", "brainfuck_entity.tools"]
+
+[tool.setuptools.package-dir]
+"brainfuck_entity.interpreters" = "interpreters"
+"brainfuck_entity.tools" = "tools"
