@@ -1,0 +1,18 @@
+# Dependabot opens a pull request when something this project depends on has a
+# newer version. CI then runs on that pull request.
+version: 2
+updates:
+  # The actions the CI workflow uses.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Python packages named in pyproject.toml. Today that is only the build tool.
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly

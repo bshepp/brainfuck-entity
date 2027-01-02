@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # A pull request from a branch of this repository was already tested when
+    # the branch was pushed. Only pull requests from forks need their own run.
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name != github.repository
+    name: Python ${{ matrix.python }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
+        include:
+          - os: windows-latest
+            python: "3.9"
+          - os: windows-latest
+            python: "3.15"
+          - os: macos-latest
+            python: "3.15"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Run the tests
+        run: python -m unittest discover -v
+
+      - name: Install the package
+        run: python -m pip install .
+
+      # The tests run the code in the checkout. This runs what pip installed.
+      - name: Run the installed commands
+        shell: bash
+        run: |
+          hello=programs/hello-world/hello.bf
+          test "$(bf $hello | tr -d '\r')" = "Hello World!"
+          bf-validate $hello
+          bf-profile $hello --max-steps 0
+          bf-optimize $hello --stats
+          python -c "import brainfuck_entity.tools.bf_profiler"
