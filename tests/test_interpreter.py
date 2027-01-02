@@ -667,9 +667,11 @@ class TestInterpreterCommandLine(unittest.TestCase):
         return got[0] if got else None
 
     def test_answer_appears_while_the_game_is_still_waiting(self):
+        # bufsize=0: read the pipe itself. A buffered reader may take more than
+        # the one byte asked for, and communicate() would then never see the rest.
         game = subprocess.Popen([sys.executable, self.SCRIPT, self.GAME],
                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                stderr=subprocess.PIPE)
+                                stderr=subprocess.PIPE, bufsize=0)
         try:
             game.stdin.write(b'3')  # a wrong guess
             game.stdin.flush()
